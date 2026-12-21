@@ -1,0 +1,101 @@
+{
+  "name": "知序证据评测（合成示例）",
+  "doc_snapshot": "synthetic-2026-11-26",
+  "synthetic": true,
+  "items": [
+    {
+      "id": "d01",
+      "kind": "single_clause",
+      "question": "非质量问题的退货，运费由谁承担？",
+      "reference_points": ["非质量问题退货运费由买家承担"],
+      "required_evidence": [
+        {
+          "point": "退货运费条款",
+          "any_of": [
+            {
+              "document": "售后制度",
+              "chunk_id": "aftersales#3",
+              "quote": "非质量问题的退货，运费由买家承担。"
+            }
+          ]
+        }
+      ],
+      "notes": "合成示例：单条款题，一条依据即可答完。"
+    },
+    {
+      "id": "d02",
+      "kind": "cross_clause",
+      "question": "超过 7 天以后才发现质量问题，还能换货吗？运费谁付？",
+      "reference_points": ["质量原因换货不受 7 天限制", "质量原因换货运费由公司承担"],
+      "required_evidence": [
+        {
+          "point": "质量例外条款",
+          "any_of": [
+            {
+              "document": "售后制度",
+              "chunk_id": "aftersales#7",
+              "quote": "因质量问题提出的换货，不受 7 天受理期限限制。"
+            },
+            {
+              "document": "质量管理办法",
+              "chunk_id": "quality#2",
+              "quote": "质量原因换货不受受理期限限制。"
+            }
+          ]
+        },
+        {
+          "point": "运费承担条款",
+          "any_of": [
+            {
+              "document": "售后制度",
+              "chunk_id": "aftersales#8",
+              "quote": "因质量问题换货产生的运费由公司承担。"
+            }
+          ]
+        }
+      ],
+      "notes": "合成示例：跨条款题；质量例外有两个等价片段，命中任一即可。"
+    },
+    {
+      "id": "d03",
+      "kind": "cross_clause",
+      "question": "会员折扣适用于哪些商品？因质量问题退货如何申请运费减免？",
+      "reference_points": ["会员折扣适用范围", "运费减免的适用条件"],
+      "required_evidence": [
+        {
+          "point": "会员折扣条款",
+          "any_of": [
+            {
+              "document": "会员规则",
+              "chunk_id": "member#1",
+              "quote": "会员折扣适用于商品成交价，不与其他促销叠加。"
+            }
+          ]
+        },
+        {
+          "point": "运费减免条款",
+          "any_of": [
+            {
+              "document": "售后制度",
+              "chunk_id": "aftersales#5",
+              "quote": "质量问题退货可减免运费，需在申请时选择质量原因。"
+            }
+          ]
+        }
+      ],
+      "notes": "合成示例：两条依据分属不同文档。"
+    },
+    {
+      "id": "d04",
+      "kind": "insufficient",
+      "question": "跨境订单的退货运费由谁承担？",
+      "reference_points": [],
+      "required_evidence": [],
+      "absence": {
+        "fact": "跨境订单的退货运费承担方",
+        "scope": "售后制度、会员规则、质量管理办法三份可见文档"
+      },
+      "notes": "合成示例：资料不足题；不参与覆盖率，只看有没有明确说明无法确认。"
+    }
+  ]
+}
