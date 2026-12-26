@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "zhixu-evidence-eval"
+name = "suwen-rag-eval"
 version = "0.1.0"
-description = "知序企业知识库的证据级评测：同一批中文业务题，比较混合检索与多步检索是否找全依据"
+description = "溯文企业知识库的证据级评测：同一批中文业务题，比较混合检索与多步检索是否找全依据"
 requires-python = ">=3.10"
 dependencies = ["pydantic>=2.6", "httpx>=0.27"]
 

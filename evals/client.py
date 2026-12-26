@@ -1,6 +1,6 @@
-"""对接知序现有接口：登录 → 新建会话 → 提交问题 → 读 SSE。
+"""对接溯文现有接口：登录 → 新建会话 → 提交问题 → 读 SSE。
 
-只做这一件事，不改知序的任何行为。每道题、每种策略都新开会话，避免上一轮问答
+只做这一件事，不改溯文的任何行为。每道题、每种策略都新开会话，避免上一轮问答
 影响本轮材料；只切换 `strategy`，其余参数固定，保证两种方法在同一条起跑线上。
 
 凭据从环境变量读，不落盘；报告里也不会出现 token 或密码。
@@ -19,11 +19,11 @@ import httpx
 from evals.models import RunOutcome, Source
 
 
-class ZhixuError(RuntimeError):
+class SuWenError(RuntimeError):
     pass
 
 
-class ZhixuClient:
+class SuWenClient:
     def __init__(
         self,
         base_url: str,
@@ -41,7 +41,7 @@ class ZhixuClient:
     def close(self) -> None:
         self._http.close()
 
-    def __enter__(self) -> "ZhixuClient":
+    def __enter__(self) -> "SuWenClient":
         return self
 
     def __exit__(self, *exc: object) -> None:
@@ -62,13 +62,13 @@ class ZhixuClient:
                 json={"username": self.username, "password": self._password},
             )
         except httpx.HTTPError as exc:
-            raise ZhixuError(f"登录请求失败：{exc}") from exc
+            raise SuWenError(f"登录请求失败：{exc}") from exc
         if resp.status_code >= 400:
-            raise ZhixuError(f"登录失败 HTTP {resp.status_code}")
+            raise SuWenError(f"登录失败 HTTP {resp.status_code}")
         body = resp.json()
         token = body.get("accessToken") or (body.get("data") or {}).get("accessToken")
         if not token:
-            raise ZhixuError("登录响应里没有 accessToken，接口可能与预期不同")
+            raise SuWenError("登录响应里没有 accessToken，接口可能与预期不同")
         return token
 
     # ---- 以下四个方法只用于「通路检查」（cli doctor），不参与评测计分 ----
@@ -77,9 +77,9 @@ class ZhixuClient:
         try:
             resp = self._http.request(method, f"{self.base}{path}", headers=self._headers(), **kwargs)
         except httpx.HTTPError as exc:
-            raise ZhixuError(f"{method} {path} 请求失败：{exc}") from exc
+            raise SuWenError(f"{method} {path} 请求失败：{exc}") from exc
         if resp.status_code >= 400:
-            raise ZhixuError(f"{method} {path} 返回 HTTP {resp.status_code}：{resp.text[:200]}")
+            raise SuWenError(f"{method} {path} 返回 HTTP {resp.status_code}：{resp.text[:200]}")
         return resp.json()
 
     def me(self) -> dict:
@@ -129,11 +129,11 @@ class ZhixuClient:
     def _new_conversation(self) -> str:
         resp = self._http.post(f"{self.base}/api/conversations", json={}, headers=self._headers())
         if resp.status_code >= 400:
-            raise ZhixuError(f"新建会话失败 HTTP {resp.status_code}")
+            raise SuWenError(f"新建会话失败 HTTP {resp.status_code}")
         body = resp.json()
         conv = body.get("id") or (body.get("data") or {}).get("id")
         if not conv:
-            raise ZhixuError("新建会话响应里没有 id")
+            raise SuWenError("新建会话响应里没有 id")
         return str(conv)
 
     def ask(
@@ -148,7 +148,7 @@ class ZhixuClient:
         outcome = RunOutcome(strategy=strategy)
         try:
             conv = self._new_conversation()
-        except ZhixuError as exc:
+        except SuWenError as exc:
             return outcome.model_copy(update={"status": "failed", "error": str(exc)})
 
         payload: dict[str, Any] = {"question": question, "strategy": strategy, "topK": top_k}
@@ -239,14 +239,21 @@ def _step(data: dict) -> str:
     return f"{name}：{detail}{suffix}"
 
 
-def from_env(base_url: str | None = None, username: str | None = None) -> ZhixuClient:
+# Keep existing integrations working while they migrate to the new names.
+ZhixuClient = SuWenClient
+ZhixuError = SuWenError
+
+
+def from_env(base_url: str | None = None, username: str | None = None) -> SuWenClient:
     """按环境变量构造客户端。密码只从环境读，避免出现在命令历史里。"""
-    password = os.environ.get("ZHIXU_PASSWORD", "")
+    keys = ("BASE_URL", "USERNAME", "PASSWORD", "TIMEOUT")
+    prefix = "SUWEN_" if any("SUWEN_" + key in os.environ for key in keys) else "ZHIXU_"
+    password = os.environ.get(prefix + "PASSWORD", "")
     if not password:
-        raise ZhixuError("缺少环境变量 ZHIXU_PASSWORD")
-    return ZhixuClient(
-        base_url=base_url or os.environ.get("ZHIXU_BASE_URL", "http://127.0.0.1:3100"),
-        username=username or os.environ.get("ZHIXU_USERNAME", "admin"),
+        raise SuWenError("缺少环境变量 SUWEN_PASSWORD")
+    return SuWenClient(
+        base_url=base_url or os.environ.get(prefix + "BASE_URL", "http://127.0.0.1:3100"),
+        username=username or os.environ.get(prefix + "USERNAME", "admin"),
         password=password,
-        timeout=float(os.environ.get("ZHIXU_TIMEOUT", "180")),
+        timeout=float(os.environ.get(prefix + "TIMEOUT", "180")),
     )

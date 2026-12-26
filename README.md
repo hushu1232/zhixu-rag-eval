@@ -1,6 +1,6 @@
-# 知序 RAG 证据评测
+# 溯文 SuWen · RAG 证据评测
 
-用同一组问题对照混合检索和多步检索，检查每个回答需要的依据是否找齐。工具通过 [知序知识库](https://github.com/Guwen-yue/Enterprise-Knowledge-Repository) 的接口创建独立会话，解析 SSE 返回的来源、回答和完成事件，生成逐题对照报告。
+用同一组问题对照混合检索和多步检索，检查每个回答需要的依据是否找齐。工具通过 [溯文知识库](https://github.com/hushu1232/suwen) 的接口创建独立会话，解析 SSE 返回的来源、回答和完成事件，生成逐题对照报告。
 
 [查看合成示例报告](examples/report.synthetic.md) · [查看标注示例](examples/dataset.synthetic.json) · [查看计分代码](evals/evidence.py)
 
@@ -30,11 +30,13 @@ python -m pytest
 
 打开 `reports/demo-evidence.md` 查看逐题结果。[模拟客户端](evals/fake_client.py) 为四道虚构售后问题提供固定的检索结果与耗时，方便复现部分命中、等价片段和资料不足等场景。示例中的数值仅用于展示评测方法。
 
-## 连接自己的知序实例
+## 连接自己的溯文实例
 
-1. 在本地设置 `ZHIXU_BASE_URL`、`ZHIXU_USERNAME` 和 `ZHIXU_PASSWORD`，使用有权读取测试文档的账号。
+1. 在本地设置 `SUWEN_BASE_URL`、`SUWEN_USERNAME` 和 `SUWEN_PASSWORD`，使用有权读取测试文档的账号。
 2. 按示例格式准备 `data/dataset.json`。填写当前文档版本、真实片段编号和必要依据，确认账号能访问对应文档。重新切分文档后需重新核对编号。
 3. 保持账号、语料与模型一致，先检查服务状态，再运行两种策略。
+
+可用 `SUWEN_TIMEOUT` 设置请求超时秒数，默认 180 秒。仍支持整组旧版 `ZHIXU_*` 配置。设置任一新版连接参数后，客户端只读取新版连接参数，避免混用不同服务的账号和密码。
 
 ```bash
 python -m evals.cli doctor

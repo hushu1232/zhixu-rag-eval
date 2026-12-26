@@ -1,10 +1,30 @@
-"""SSE 解析：知序返回 step / sources / token / done 时，要能正确落到结果里。"""
+"""SSE 解析：溯文返回 step / sources / token / done 时，要能正确落到结果里。"""
 
 from __future__ import annotations
 
 import httpx
+import pytest
 
-from evals.client import ZhixuClient
+from evals.client import SuWenClient, SuWenError, ZhixuClient, ZhixuError, from_env
+
+
+def test_client_configuration_migrates_as_a_group(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert ZhixuClient is SuWenClient and ZhixuError is SuWenError
+    for key in ("BASE_URL", "USERNAME", "PASSWORD", "TIMEOUT"):
+        monkeypatch.delenv("SUWEN_" + key, raising=False)
+    monkeypatch.setenv("ZHIXU_BASE_URL", "https://legacy.example.test")
+    monkeypatch.setenv("ZHIXU_USERNAME", "legacy")
+    monkeypatch.setenv("ZHIXU_PASSWORD", "test-old")
+    monkeypatch.setenv("ZHIXU_TIMEOUT", "42")
+    with from_env() as client:
+        assert (client.base, client.username, client._timeout) == ("https://legacy.example.test", "legacy", 42)
+    monkeypatch.setenv("SUWEN_BASE_URL", "https://suwen.example.test")
+    with pytest.raises(SuWenError, match="SUWEN_PASSWORD"):
+        from_env()
+    monkeypatch.setenv("SUWEN_PASSWORD", "test-new")
+    with from_env() as client:
+        assert (client.base, client.username, client._timeout) == ("https://suwen.example.test", "admin", 180)
+        assert client._password == "test-new"
 
 
 def _sse(*blocks: tuple[str, dict]) -> bytes:
@@ -32,7 +52,7 @@ def test_parses_sources_answer_and_done() -> None:
             ),
         )
 
-    client = ZhixuClient("http://example.test", "u", "p")
+    client = SuWenClient("http://example.test", "u", "p")
     client._http = httpx.Client(transport=httpx.MockTransport(handler))
 
     outcome = client.ask("退货运费谁付？", strategy="hybrid", top_k=8)
@@ -57,7 +77,7 @@ def test_error_event_is_failure_not_empty_answer() -> None:
             content=_sse(("error", {"message": "模型超时"})),
         )
 
-    client = ZhixuClient("http://example.test", "u", "p")
+    client = SuWenClient("http://example.test", "u", "p")
     client._http = httpx.Client(transport=httpx.MockTransport(handler))
 
     outcome = client.ask("q", strategy="multihop")
@@ -79,7 +99,7 @@ def test_stream_without_done_is_failure() -> None:
             content=_sse(("token", {"text": "半句"})),
         )
 
-    client = ZhixuClient("http://example.test", "u", "p")
+    client = SuWenClient("http://example.test", "u", "p")
     client._http = httpx.Client(transport=httpx.MockTransport(handler))
 
     outcome = client.ask("q", strategy="hybrid")

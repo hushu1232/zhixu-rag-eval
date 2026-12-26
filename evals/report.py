@@ -62,7 +62,7 @@ def _headline(results: list[ItemResult]) -> str:
 
 def build(dataset: Dataset, results: list[ItemResult], meta: dict[str, str], show_quotes: bool = False) -> str:
     lines: list[str] = []
-    title = "知序证据评测报告"
+    title = "溯文证据评测报告"
     if dataset.synthetic:
         title += "（合成示例）"
     lines += [f"# {title}", ""]

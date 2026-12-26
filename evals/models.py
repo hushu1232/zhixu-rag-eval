@@ -70,7 +70,7 @@ class Item(_Strict):
 
 
 class Dataset(_Strict):
-    name: str = "知序证据评测"
+    name: str = "溯文证据评测"
     doc_snapshot: str = ""
     synthetic: bool = False
     items: list[Item]
@@ -84,7 +84,7 @@ class Dataset(_Strict):
 
 
 class Source(_Strict):
-    """知序 `sources` 事件里的一个引用片段。"""
+    """溯文 `sources` 事件里的一个引用片段。"""
 
     chunk_id: str
     document: str = ""

@@ -5,7 +5,7 @@
     python -m evals.cli demo --out reports
     python -m evals.cli run --dataset data/dataset.json --top-k 5
 
-`doctor` / `run` 需要真实账号：先设 `ZHIXU_PASSWORD`，可选 `ZHIXU_BASE_URL` / `ZHIXU_USERNAME`。
+`doctor` / `run` 需要真实账号：先设 `SUWEN_PASSWORD`，可选 `SUWEN_BASE_URL` / `SUWEN_USERNAME`。
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def _validate(path: Path, strict: bool) -> int:
 def _demo(out: Path) -> int:
     ds = ds_mod.load(Path("examples/dataset.synthetic.json"))
     results = run_all(FakeClient(synthetic_script()), ds, on_progress=_print_progress)
-    meta = {"服务": "合成示例（未连接知序）", "参数": "topK=8｜rerank=关｜queryExpansion=关"}
+    meta = {"服务": "合成示例（未连接溯文）", "参数": "topK=8｜rerank=关｜queryExpansion=关"}
     text = report.build(ds, results, meta, show_quotes=False)
     path = report.save(text, out, "demo-evidence.md")
     print(f"报告：{path}")
@@ -79,11 +79,11 @@ def _run(args: argparse.Namespace) -> int:
         )
         return 2
 
-    from evals.client import ZhixuError, from_env
+    from evals.client import SuWenError, from_env
 
     try:
         client = from_env(base_url=args.base_url or None, username=args.username or None)
-    except ZhixuError as exc:
+    except SuWenError as exc:
         print(f"[client] {exc}", file=sys.stderr)
         return 2
 
@@ -115,13 +115,13 @@ def _doctor(args: argparse.Namespace) -> int:
     不生成答案、不写报告、不计分。用途是确认「能不能拿到片段编号」，
     避免在没有通路的情况下白跑 24 次成对题目。
     """
-    from evals.client import ZhixuError, from_env
+    from evals.client import SuWenError, from_env
 
     try:
         client = from_env(base_url=args.base_url or None, username=args.username or None)
-    except ZhixuError as exc:
+    except SuWenError as exc:
         print(f"[配置] {exc}", file=sys.stderr)
-        print("       请在本地配置测试账号的 ZHIXU_PASSWORD 环境变量。",
+        print("       请在本地配置测试账号的 SUWEN_PASSWORD 环境变量。",
               file=sys.stderr)
         return 2
 
@@ -175,7 +175,7 @@ def _doctor(args: argparse.Namespace) -> int:
                       f"｜{'/'.join(row.get('channels') or []) or '-'}")
             if not sources:
                 print("      （无来源：文档为空或关键词完全不命中）")
-    except ZhixuError as exc:
+    except SuWenError as exc:
         print(f"[接口] {exc}", file=sys.stderr)
         return 3
     finally:
@@ -193,14 +193,14 @@ def _doctor(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="evals.cli", description="知序证据评测")
+    ap = argparse.ArgumentParser(prog="evals.cli", description="溯文证据评测")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     v = sub.add_parser("validate", help="检查标注是否自洽、是否够用于对比")
     v.add_argument("--dataset", required=True)
     v.add_argument("--strict-shape", action="store_true", help="按 20 道题（5/11/4）检查分布并给出提示")
 
-    d = sub.add_parser("demo", help="用合成示例跑通报告，不连接知序")
+    d = sub.add_parser("demo", help="用合成示例跑通报告，不连接溯文")
     d.add_argument("--out", default="reports")
 
     doc = sub.add_parser("doctor", help="只查通路：登录、文档、两种策略各检索一次")
@@ -211,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     doc.add_argument("--question", default="如何建立语义索引")
     doc.add_argument("--top-k", type=int, default=8)
 
-    r = sub.add_parser("run", help="连接知序，成对跑真实题目")
+    r = sub.add_parser("run", help="连接溯文，成对跑真实题目")
     r.add_argument("--dataset", required=True)
     r.add_argument("--doc-snapshot", default="")
     r.add_argument("--out", default="reports")

@@ -3,7 +3,7 @@
 只做一件事：把答案中出现的「数字+单位」（如 36小时、98天、300%）逐个拿到 sources 的原文里找。
 找不到就标出来——这不等于模型错了（可能来源里有等价表述），但属于必须人工看一眼的线索。
 
-    ZHIXU_PASSWORD=... python scripts/audit_answers.py --top-k 5
+    SUWEN_PASSWORD=... python scripts/audit_answers.py --top-k 5
 """
 import argparse
 import json

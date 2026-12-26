@@ -1,7 +1,7 @@
 """复核 A5：资料不足题下，模型是拒答说明不足，还是硬编答案。
 
 走会话接口（/api/conversations/{id}/messages），因为 /api/search 只返回片段、不生成答案。
-用法：ZHIXU_PASSWORD=... python scripts/check_insufficient.py
+用法：SUWEN_PASSWORD=... python scripts/check_insufficient.py
 """
 import sys
 from pathlib import Path
